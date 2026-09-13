@@ -1,0 +1,125 @@
+# ---------------------------------------------------------------------------
+# FraudLens full stack.
+#
+# OPTIONAL. The platform runs without any of this:
+#
+#     pip install -e ".[dev,data]" && uvicorn fraudlens.api.app:app
+#
+# uses an in-process broker and an in-memory feature store, and needs no daemon.
+# This file exists so the containerised architecture is real and runnable, not
+# so it becomes a prerequisite. See docs/adr/0001-infrastructure-profiles.md.
+#
+#     docker compose up -d
+#     docker compose --profile observability up -d   # + Prometheus & Grafana
+#
+# Honest caveat: this compose file has NOT been run end to end, because the
+# machine this project was built on has no Docker daemon. The service code paths
+# it targets (KafkaBroker, RedisFeatureStore) are covered by the protocol
+# contract tests, but the wiring here is unverified.
+# ---------------------------------------------------------------------------
+
+name: fraudlens
+
+services:
+  redpanda:
+    # Redpanda over Kafka: Kafka-API compatible, single binary, no ZooKeeper /
+    # KRaft ceremony. Materially faster to start for a demo stack.
+    image: redpandadata/redpanda:v24.2.7
+    command:
+      - redpanda start
+      - --smp 1
+      - --overprovisioned
+      - --node-id 0
+      - --kafka-addr PLAINTEXT://0.0.0.0:29092,OUTSIDE://0.0.0.0:9092
+      - --advertise-kafka-addr PLAINTEXT://redpanda:29092,OUTSIDE://localhost:9092
+      - --check=false
+    ports:
+      - "9092:9092"
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4-alpine
+    # Card state is regenerable by replaying history, so durability is not worth
+    # the write amplification. maxmemory-policy mirrors the LRU eviction the
+    # in-process store performs.
+    command: redis-server --save "" --maxmemory 512mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: fraudlens
+      POSTGRES_PASSWORD: fraudlens
+      POSTGRES_DB: fraudlens
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fraudlens"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      FRAUDLENS_PROFILE: docker
+      FRAUDLENS_ENV: docker
+      FRAUDLENS_KAFKA_BOOTSTRAP_SERVERS: redpanda:29092
+      FRAUDLENS_REDIS_URL: redis://redis:6379/0
+      FRAUDLENS_DEMO_MODE: "true"
+      FRAUDLENS_LOG_JSON: "true"
+    ports:
+      - "8000:7860"
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:7860/health').status==200 else 1)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: ["observability"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    depends_on:
+      - api
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    profiles: ["observability"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: fraudlens
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+
+volumes:
+  postgres-data:
