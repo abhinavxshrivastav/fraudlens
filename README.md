@@ -225,6 +225,43 @@ The console's types are checked against **real captured API responses**
 (`web/src/types/__fixtures__/`) rather than hand-written mocks, so a backend
 change that breaks the contract fails the build rather than the UI.
 
+## Deployment
+
+One image serves the API and the console together on port 7860.
+
+```bash
+docker build -t fraudlens .
+docker run -p 7860:7860 fraudlens
+```
+
+**The deployed Space is built from the repository**, so everything it needs at
+runtime has to be in the repository — but committing 90 MB of generated parquet
+for a demo is indefensible. `scripts/build_demo_bundle.py` produces a **4.5 MB**
+bundle instead:
+
+| Artefact | Replaces | Size |
+|---|---|---:|
+| `test_scores.parquet` | 16 MB of test features | 0.46 MB |
+| `replay.parquet` | 29 MB transaction table | 1.02 MB |
+| `warmup.parquet` | feature-store warm start | 1.11 MB |
+| `drift_reference.parquet` | 38 MB of training features | 1.93 MB |
+
+The first is the neat one: the threshold simulator reads three columns — label,
+score, amount — and never touches the 28 feature columns, so scoring once at
+build time replaces a 16 MB file *and* removes the startup cost of scoring 159k
+rows on every boot.
+
+CI runs lint, format, type-check and tests on **Python 3.12 and 3.14**, builds
+the console, builds the image, then **starts the container and asserts it
+becomes healthy, has its rule set loaded, and can score** — because a build
+succeeding is not evidence that the thing runs.
+
+Publishing is a manual GitHub Actions workflow that uploads a snapshot to a
+Hugging Face Space through the Hub API (`scripts/deploy_space.py`). It does not
+use `git push`, because Hugging Face rejects pushes that contain binary files and
+the model is a binary. The upload set comes from the Dockerfile's `COPY` lines,
+and the script refuses to publish if anything the Space needs is not committed.
+
 ## Documentation
 
 | Document | Contents |
@@ -239,12 +276,12 @@ change that breaks the contract fails the build rather than the UI.
 ## Roadmap
 
 - [x] **Phase 0** — Foundation, tooling, dependency compatibility gate
-- [ ] **Phase 1** — Data contracts, temporal splitter, evaluation harness
-- [ ] **Phase 2** — Behavioural features, models, calibration
-- [ ] **Phase 3** — Serving API, rule engine, explanations
+- [x] **Phase 1** — Data contracts, temporal splitter, evaluation harness
+- [x] **Phase 2** — Behavioural features, models, calibration
+- [x] **Phase 3** — Serving API, rule engine, explanations
 - [x] **Phase 4** — Streaming, replay producer, WebSocket feeds, drift monitoring
 - [x] **Phase 5** — React analyst console
-- [ ] **Phase 6** — CI/CD and public deployment
+- [x] **Phase 6** — Docker image, CI, and deployment configuration
 
 ## Licence
 
