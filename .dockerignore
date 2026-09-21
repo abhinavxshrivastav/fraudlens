@@ -1,0 +1,27 @@
+# Build context hygiene. Without this the 90 MB of generated parquet and the
+# 163 MB node_modules are uploaded to the daemon on every build.
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.git/
+.github/
+
+# Generated data. The runtime uses artifacts/demo/ instead, which IS committed.
+data/raw/
+data/processed/
+*.duckdb
+
+# The console is built inside the image, not copied in.
+web/node_modules/
+web/dist/
+web/.vite/
+
+notebooks/
+docs/
+tests/
+deploy/
+htmlcov/
+.coverage

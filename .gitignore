@@ -31,10 +31,16 @@ data/*
 !data/sample/**
 !data/.gitkeep
 
-# --- Model artefacts (tracked via Git LFS in artifacts/, see .gitattributes) ---
+# --- Model artefacts ---
+# The champion model (~1.4 MB) and the demo bundle (~4.5 MB) ARE committed: the
+# deployed Space is built from the repository, so anything it needs at runtime
+# has to be in it. Every other model -- sample runs, challengers -- stays out.
 artifacts/**/*.pkl
-artifacts/**/*.joblib
 artifacts/**/*.txt
+artifacts/**/*.joblib
+artifacts/**/*.bak
+!artifacts/models/champion/model.joblib
+!artifacts/demo/*.parquet
 !artifacts/**/*.json
 !artifacts/**/.gitkeep
 

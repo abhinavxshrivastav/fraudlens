@@ -4,6 +4,10 @@
 *.gif binary
 *.csv text eol=lf
 
-# Model artefacts are large binaries -- tracked via Git LFS
-artifacts/**/*.joblib filter=lfs diff=lfs merge=lfs -text
-artifacts/**/*.pkl    filter=lfs diff=lfs merge=lfs -text
+# The champion model (~1.4 MB) and the demo bundle (~4.5 MB) are committed as
+# ordinary binaries, deliberately not through Git LFS. At this size LFS buys
+# nothing and costs three failure modes: CI checks out a pointer file unless
+# told to fetch LFS, the deploy needs its own LFS handling, and a clone
+# without LFS installed silently gets a model that will not load.
+*.joblib binary
+*.parquet binary
