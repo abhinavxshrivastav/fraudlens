@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+/**
+ * Design tokens.
+ *
+ * A dark, dense console. Fraud analysts work these screens for whole shifts, so
+ * the priorities are low eye strain, high information density, and colour used
+ * only where it carries meaning.
+ *
+ * The band colours are the one place colour is load-bearing, so they are also
+ * distinguishable by position and label — never by hue alone, since roughly 8%
+ * of men have some form of colour-vision deficiency and red/green is the
+ * commonest confusion.
+ */
+@theme {
+  --color-ink-950: #08090c;
+  --color-ink-900: #0d0f14;
+  --color-ink-850: #12141b;
+  --color-ink-800: #171a23;
+  --color-ink-700: #21252f;
+  --color-ink-600: #2d323f;
+  --color-ink-500: #454b5c;
+  --color-ink-400: #6b7280;
+  --color-ink-300: #9aa1b1;
+  --color-ink-200: #c7ccd6;
+  --color-ink-100: #e8eaef;
+
+  /* Risk bands, ordered by severity. */
+  --color-band-approve: #22c55e;
+  --color-band-challenge: #eab308;
+  --color-band-review: #f97316;
+  --color-band-block: #ef4444;
+
+  --color-accent: #38bdf8;
+  --color-accent-dim: #0ea5e9;
+
+  --font-mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* `min-height`, not `height`.
+ *
+ * With `height: 100%` the page is pinned to the viewport while its content
+ * overflows, and a `position: sticky` header inside a container shorter than its
+ * own content stops sticking the moment you scroll past that container. The
+ * header then appears stranded in the middle of the page. */
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background-color: var(--color-ink-950);
+  color: var(--color-ink-200);
+  font-feature-settings: "tnum" 1; /* tabular numerals: figures stop jittering as they update */
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Numbers that update live must not shift width, or the layout twitches. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-ink-900);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-ink-600);
+  border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-ink-500);
+}
+
+/* A newly arrived row flashes once so the eye can find it in a moving list. */
+@keyframes flash-in {
+  from {
+    background-color: color-mix(in oklab, var(--color-accent) 18%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.flash-in {
+  animation: flash-in 900ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash-in {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

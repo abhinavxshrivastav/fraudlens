@@ -1,0 +1,1 @@
+{"broker":"InProcessBroker","replay_running":true,"replay":{"published":1654,"loops":0,"started_at":"2026-09-06T02:31:28.890760","last_published_at":"2026-09-06T02:32:27.006045"},"subscribers":{"decisions":0,"alerts":1},"dropped_total":0}
