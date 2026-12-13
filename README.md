@@ -10,6 +10,15 @@ Card-transaction scoring that combines a deterministic rule engine, a calibrated
 gradient-boosted model, and per-decision explanations — served behind a FastAPI
 endpoint at **10.7 ms p99** against a 50 ms budget, with a React analyst console.
 
+### [▶ Live demo](https://fraudlens-ku1f.onrender.com)
+
+The held-out test fold streams through the real scoring path, so the alerts are
+genuine detections rather than a scripted animation. Open the **Threshold
+Simulator** first: it is the page the whole project argues for.
+
+> Hosted on a free tier that sleeps after 15 minutes idle — the first request
+> after a quiet spell takes about a minute while the instance wakes.
+
 ---
 
 ## Why this exists
