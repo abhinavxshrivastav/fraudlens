@@ -2,11 +2,13 @@
 
 **Real-time fraud detection and risk intelligence platform.**
 
+[![CI](https://github.com/abhinavxshrivastav/fraudlens/actions/workflows/ci.yml/badge.svg)](https://github.com/abhinavxshrivastav/fraudlens/actions/workflows/ci.yml)
+[![Python 3.12 | 3.14](https://img.shields.io/badge/python-3.12%20%7C%203.14-blue)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 Card-transaction scoring that combines a deterministic rule engine, a calibrated
 gradient-boosted model, and per-decision explanations — served behind a FastAPI
-endpoint with a sub-50 ms p99 latency budget and a React analyst console.
-
-> **Status:** under active development. See [Roadmap](#roadmap) for what is live.
+endpoint at **10.7 ms p99** against a 50 ms budget, with a React analyst console.
 
 ---
 
@@ -234,7 +236,7 @@ docker build -t fraudlens .
 docker run -p 7860:7860 fraudlens
 ```
 
-**The deployed Space is built from the repository**, so everything it needs at
+**A deployed instance is built from the repository**, so everything it needs at
 runtime has to be in the repository — but committing 90 MB of generated parquet
 for a demo is indefensible. `scripts/build_demo_bundle.py` produces a **4.5 MB**
 bundle instead:
@@ -256,11 +258,21 @@ the console, builds the image, then **starts the container and asserts it
 becomes healthy, has its rule set loaded, and can score** — because a build
 succeeding is not evidence that the thing runs.
 
-Publishing is a manual GitHub Actions workflow that uploads a snapshot to a
-Hugging Face Space through the Hub API (`scripts/deploy_space.py`). It does not
-use `git push`, because Hugging Face rejects pushes that contain binary files and
-the model is a binary. The upload set comes from the Dockerfile's `COPY` lines,
-and the script refuses to publish if anything the Space needs is not committed.
+Hosting is declared in [`render.yaml`](render.yaml), so the deployment is
+version-controlled rather than clicked together in a dashboard. Render builds
+the same Dockerfile CI smoke-tests.
+
+The quiet failure that configuration guards against is a *missing* file rather
+than a broken one: `artifacts/` is heavily git-ignored, so a runtime artefact
+nobody committed is absent from the deployed clone — and the image still builds,
+the container still starts, `/health` still answers. It just serves an empty
+dashboard. `scripts/check_deployable.py` runs in CI and fails the build instead,
+reading the required paths from the Dockerfile's own `COPY` lines so a new
+`COPY` cannot escape the check.
+
+> Hugging Face Spaces was the original target. It now requires a paid plan for
+> Docker Spaces, so the deployment moved to Render's free tier; the service
+> measured ~347 MB resident against that plan's 512 MB.
 
 ## Documentation
 

@@ -53,9 +53,10 @@ jobs:
         run: pytest -q --cov=src/fraudlens --cov-report=term
 
       - name: Deployable
-        # Fails if a build input or runtime artefact the Space needs is not
-        # committed. Catching that here beats finding it in a failed Space build.
-        run: python scripts/deploy_space.py --dry-run > /dev/null
+        # A deployed instance is built from the repository, so a runtime file
+        # nobody committed is simply absent there -- and the service still
+        # starts, just empty. Catching that here beats finding it in production.
+        run: python scripts/check_deployable.py
 
   web:
     name: Console

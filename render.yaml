@@ -1,0 +1,35 @@
+# Render Blueprint -- the deployed demo, as code.
+#
+# One container serves the API and the console together. Render builds the same
+# Dockerfile that CI builds and smoke-tests, so what runs in production is the
+# artefact the test suite already exercised.
+#
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repository.
+#
+# Free-plan constraints, recorded here because they shape the demo:
+#   * 0.1 CPU / 512 MB. The service measured ~347 MB resident with the replay
+#     stream running and SHAP explaining alerts, so it fits with margin.
+#   * The instance sleeps after 15 minutes without traffic and takes ~1 minute
+#     to wake. The README says so plainly rather than letting a visitor think
+#     the service is broken.
+#   * Disk is ephemeral. Nothing here persists state: the model and the demo
+#     bundle are committed to the repository and the feature store is rebuilt
+#     from the warm-up window at boot.
+services:
+  - type: web
+    name: fraudlens
+    runtime: docker
+    plan: free
+    region: singapore
+
+    # Render routes to $PORT, which defaults to 10000. The image listens on
+    # 7860, so the two have to be told about each other or every request 502s.
+    envVars:
+      - key: PORT
+        value: "7860"
+
+    # Render waits for this to return 2xx before sending traffic to a new
+    # deploy. /health reports degraded (not failed) when the model is missing,
+    # which is deliberate: a service that can still serve the rule engine and
+    # the console should not be rolled back for it.
+    healthCheckPath: /health
