@@ -292,6 +292,7 @@ reading the required paths from the Dockerfile's own `COPY` lines so a new
 | [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) | Intended use, performance, limitations, retraining triggers |
 | [`docs/DATA_CARD.md`](docs/DATA_CARD.md) | Provenance, schema, known biases |
 | [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | Fraud typologies and the layer that catches each |
+| [`docs/SCALING.md`](docs/SCALING.md) | Scale-out design, production gaps, and what is still missing |
 | [`docs/adr/`](docs/adr/) | Architecture decision records |
 
 ## Roadmap
