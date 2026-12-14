@@ -128,8 +128,12 @@ await self.broker.publish(
     )
 )
 
-# streaming/broker.py:269 — KafkaBroker routes on that key
-key=message.key.encode("utf-8") if message.key else None,
+# streaming/broker.py:266 — KafkaBroker routes on that key
+await self._producer.send_and_wait(
+    message.topic,
+    value=message.to_json(),
+    key=message.key.encode("utf-8") if message.key else None,
+)
 ```
 
 Kafka partitions by message key, so keying on `cc_num` produces the layout above
@@ -159,9 +163,9 @@ between replicas. It does not, and the reason is worth stating precisely:
 ```python
 # features/store.py:167
 def update(self, card: int, event: TransactionEvent) -> None:
-    state = self.get(card)                                    # read
-    state.update(event)                                       # modify
-    self._client.setex(self._key(card), self._ttl, ...)       # write
+    state = self.get(card)  # read
+    state.update(event)  # modify
+    self._client.setex(self._key(card), self._ttl, pickle.dumps(state))  # write
 ```
 
 Read-modify-write, with no `WATCH`/`MULTI` and no Lua script. Two workers
